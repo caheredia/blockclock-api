@@ -1,10 +1,4 @@
-ip = "192.168.10.196"
-
-[[endpoints]]
-path = "show/text/HiBaby"
-
-[[endpoints]]
-path = "show/text/HiYou"
+ip = "192.168.10.138"
 
 [[endpoints]]
 path = "pick/datetime.local.date"

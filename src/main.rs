@@ -8,6 +8,7 @@ use toml_utils::{read_toml_file, read_urls_from_toml_config};
 fn main() {
     let toml_str = read_toml_file();
     let urls = read_urls_from_toml_config(toml_str);
+    println!("this is a test");
     println!("Calling endpoints:");
 
     for url in &urls {

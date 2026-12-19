@@ -9,6 +9,11 @@ fn main() {
     current_time(None);
     formatted_date(None);
     let urls = read_urls_from_toml_config(None);
+    let toml_str = read_toml_file();
+    let urls = read_urls_from_toml_config(toml_str);
+    let toml_str = read_toml_file();
+    let urls = read_urls_from_toml_config(toml_str);
+    println!("this is a test");
     println!("Calling endpoints:");
     for url in &urls {
         println!("\t {:#?}", url)

@@ -6,8 +6,10 @@ mod toml_utils;
 use toml_utils::{read_toml_file, read_urls_from_toml_config};
 
 fn main() {
+    current_time(None);
+    formatted_date(None);
+    let urls = read_urls_from_toml_config(None);
     let toml_str = read_toml_file();
-    let urls = read_urls_from_toml_config(toml_str);
     println!("this is a test");
     println!("Calling endpoints:");
 

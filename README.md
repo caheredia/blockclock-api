@@ -1,4 +1,5 @@
 # TODO
+- Read in data from config and find timedelta
 - add scheme to config, make "http" default
 - look into src:Path for loading files
 - add password as argument in config

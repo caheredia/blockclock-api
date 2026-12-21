@@ -21,7 +21,7 @@ fn main() {
         for url in &urls {
             println!("URL: {:#?}", url);
             make_request(url);
-            sleep(Duration::from_secs(5 * 60));
+            sleep(Duration::from_secs(2 * 60));
         }
     }
 }

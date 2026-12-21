@@ -18,3 +18,8 @@ path = "pick/cm.bitnodes.reachable_bitcoin_nodes"
 [[endpoints]]
 path = "pick/cm.markets.sats_per_dollar"
 
+[[texts]]
+payload = "Hi Baby"
+pair = "Happ/BDAY"
+tl = "It is your anniversary"
+bl = "This one also has a limit"

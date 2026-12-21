@@ -1,10 +1,12 @@
 # TODO
 - create struct for number and text objects
+- Helpers for flashing light, and turning off lights
 - Read in data from config and find timedelta
 - add scheme to config, make "http" default
 - look into src:Path for loading files
 - add password as argument in config
 - add port as argument in config
+- add spot pricing: curl https://api.coinbase.com/v2/prices/BTC-USD/spot | jq .data.amount
 
  1. One countdown: read a name and target date from TOML; calculate
     remaining calendar days.
@@ -32,35 +34,33 @@ Blockclock mini push API
 
 Numbers:
 ```python
-request = requests.get(
-   f'http://{address}/api/show/number/{number}',
-   params={
-       "pair": pair,
-       "sym": sym,
-       "tl": tl,
-       "br": br,
-   },
-   timeout=10,
-)
+address = "192.168.33.210"
+number = '4069'
+
+r = requests.get(
+     f'http://{address}/api/show/number/{number}',
+     params={
+         "pair": "YT/SUBS",
+         "sym": "$", 
+         "tl": "NEW VIDEOS EVERY MONDAY AT 10AM EST",
+         "br": "RHETT YOUTUBE SUBSCRIBERS",
+     }
+ )
+print(r.url)
+print(r.json())
 ```
+For `$` use `%24` or let `params=` handle it
 
 
 # Example API calls
-```console
-❯ curl --digest "http://192.168.10.138/api/status"  
-
-{"tags": ["cm.bitnodes.reachable_bitcoin_nodes", "datetime.local.date", "cm.markets.sats_per_dollar"], "is_micro": false, "showing": "datetime.local.date", "version": "1.2.2", "rendered": {"number": null, "pair": ["DATE", null], "tl_text": "Local Date", "label": "Local Date", "contents":["D", "e", "c", " ", "2", "6", "/DATE/2022"], "string": null, "br_text": null, "is_error": false, "tag": "datetime.local.date"}, "menu_active":false}
-```
 
 ```console
-❯ curl --digest "http://192.168.10.138/api/status"
+❯ curl --digest "http://192.168.33.210/api/status"
 
 {"tags": ["cm.bitnodes.reachable_bitcoin_nodes", "datetime.local.date", "cm.markets.sats_per_dollar"], "is_micro": false, "showing": "cm.markets.sats_per_dollar", "version": "1.2.2", "rendered": {"number": 5925.0, "pair": ["SATS", "1USD"], "tl_text": "Value of one US Dollar, expressed in Satoshis", "label": "Value of one US Dollar, expressed in Satoshis", "contents": ["/SATS/1USD", " ", " ", "5", "9", "2", "5"], "string": null, "br_text": null, "is_error": false, "tag": "cm.markets.sats_per_dollar"}, "menu_active": false}
-
 ```
-Example with `Hi You` does not work. Spaces are not rendered correctly.
-```console
-❯ curl --digest "http://192.168.10.138/api/status"
 
-{"tags": ["cm.bitnodes.reachable_bitcoin_nodes", "datetime.local.date", "cm.markets.sats_per_dollar"], "is_micro": false, "showing": "static.api", "version": "1.2.2", "rendered": {"number": null, "pair": null, "tl_text": null, "label": null, "contents": ["i", "%", "2", "0", "Y", "o", "u"], "string": null, "br_text": null, "is_error": false, "tag": "static.api"}, "menu_active": false}
+Display a number with a pair
+```console
+curl --http0.9 --digest "http://192.168.33.210/api/show/number/12999?pair=USD/BTC&sym=$"
 ```

@@ -64,3 +64,88 @@ Display a number with a pair
 ```console
 curl --http0.9 --digest "http://192.168.33.210/api/show/number/12999?pair=USD/BTC&sym=$"
 ```
+
+Display time
+```console
+curl --http0.9 "http://192.168.33.210/api/show/text/12:06PM"
+
+{
+  "rendered": {
+    "number": null,
+    "pair": null,
+    "tl_text": null,
+    "label": null,
+    "contents": [
+      "1",
+      "2",
+      ":",
+      "0",
+      "6",
+      "P",
+      "M"
+    ],
+    "string": null,
+    "br_text": null,
+    "is_error": false,
+    "tag": "static.api"
+  },
+  "status": "Worked"
+}
+```
+# BLOCKCLOCK mini: verified device behavior (firmware 1.2.3, tested 2026-12)
+
+The display has 7 slots per line. Key facts found by testing against a real device:
+
+Text endpoint (`/api/show/text/FOO`)
+- payload is right-padded with spaces to 7 chars; overflow is trimmed from the LEFT
+- `pair=` steals slot 0 and, because of pad-then-trim, ALWAYS eats the first
+  character of the payload — even a 5-char one: `HiBab?pair=AB` renders
+  `/AB i B a b ␠ ␠`, not a clean fit
+- no-slash pairs (`pair=HAPP`) behave the same on this firmware; contrary to
+  the docs' "top line" note, they still take slot 0 of the main line
+
+Composing text + pair (the working recipe)
+1. `GET /api/show/text/HiBaby?tl=It+is+your+anniversary`  — re-renders the whole line
+2. `GET /api/ou_text/6/HAPP/BDAY`                         — patches slot 6 only
+
+   result: `H i B a b y /HAPP/BDAY`, text intact, pair visible, tl line shown
+
+- order matters: a full-line push clobbers ou_text patches, so always send
+  `ou_text` AFTER the text call
+- `ou_text` is max 4 chars per line (sometimes 5 if narrow); slot 0 is leftmost
+- `/api/image/{0..6}/{name}` likewise places a logo/image in a specific slot
+
+Rate limiting
+- docs: update no more than once per minute; recommended pace is every 5 minutes
+- exceeding it returns 429 with `{"error": "Please wait X seconds"}`;
+  during e-ink animation you also get `{"error": "Display busy animating"}`
+- observed cooldowns up to ~53s, consistent with a ~60s rolling window
+- `/api/status` reads are NOT rate limited — poll freely
+- each push (text or ou_text) counts against the limit; don't fire them
+  back-to-back
+
+Overwrites
+- pushed data is replaced by the clock's normal pull data at the top of the
+  next 5-minute interval (or less often) unless updates are set to manual
+  via `/api/action/pause`
+
+Firmware regression: sym= logo values (verified 2026-12, both firmwares)
+- 1.2.3: `/api/show/number/99?sym=bitcoin` renders the literal string
+  `bitcoin` into the slot and the device flips to `showing: "err.problem"`;
+  `sym=$` still renders fine — the logo mapping (bitcoin/litecoin/USD) is
+  broken regardless of available slots
+- 1.2.2: same call renders `contents: [..., "=bitcoin", "9", "9"]` — the
+  `=` prefix marks a logo glyph; restored via rollback on the Firmware page
+- HTTP was flaky on 1.2.3 (empty replies, timeouts — web UI websocket kept
+  dropping); on 1.2.2 after rollback, responses are fast and stable
+- "Get Latest" would re-apply 1.2.3 and re-break the logos
+
+## Example recipe session
+
+```console
+curl "http://192.168.33.210/api/show/text/HiBaby?tl=It+is+your+anniversary"
+# wait out the rate limit (~60s)
+curl "http://192.168.33.210/api/ou_text/6/HAPP/BDAY"
+curl "http://192.168.33.210/api/status"
+# contents: ["H","i","B","a","b","y","/HAPP/BDAY"]
+```

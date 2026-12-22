@@ -8,14 +8,43 @@ use ureq::Request;
 
 // primitive objects
 
-/// Used as data class for `text` endpoint, left-aligned into 7 slots with symbol on the right
+/// Used as data class for `text` endpoint. The display has 7 slots.
+/// Text is right-padded with spaces to 7 chars, then trimmed from the
+/// LEFT when the content doesn't fit (e.g. when `pair` takes a slot).
 ///
-/// Can display `,`
-///  1234567 (7 chars)    $    1 2 3 4 5 6 7 — sym dropped, no room
-///  123456 (6)           $    1 2 3 4 5 6 $ — rightmost
-///  12345 (5)            $    1 2 3 4 5 ␠ $ — rightmost
-///  1234 (4)             $    1 2 3 4 ␠ ␠ $ — rightmost
-///  123456 + pair=AB/CD  $    /AB/CD 2 3 4 5 6 $ — pair left, sym still right
+/// Verified empirically against firmware 1.2.3 (2026-12):
+///
+/// Request                          Rendered contents         Notes
+/// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  ━━━━━━━━━━━━━━━━━━━━━━━   ━━━━━━━━━━━━━━━━━━━━━━━━━━
+/// HiBaby                           H i B a b y ␠             right-padded, fits
+/// HiBaby7                          H i B a b y 7             7 chars fit exactly
+/// HiBaby  + pair=AB/CD             /AB/CD i B a b y ␠        pair steals slot 0;
+///                                                             H left-trimmed away
+/// HiBab   + pair=AB                /AB i B a b ␠ ␠           even short payloads
+///                                                             lose their first char
+/// HiBaby  + pair=HAPP              /HAPP i B a b y ␠         no-slash pair still
+///                                                             steals slot 0 (no
+///                                                             separate top line)
+/// HiBaby, then ou_text/6/HAPP/BDAY H i B a b y /HAPP/BDAY    ou_text patches a
+///                                                             single slot; send it
+///                                                             AFTER the text call
+///
+/// Takeaways:
+/// - never combine `pair` with a text payload: pad-then-trim always
+///   costs the first character, regardless of payload length
+/// - to show text and a pair together: send `text/...` first (it
+///   re-renders the whole line), then `/api/ou_text/{slot}/{over}/{under}`
+///   (max 4 chars per line, sometimes 5 if narrow) which composes into
+///   one slot without disturbing the rest
+/// - `tl=` (top left) and `br=` (bottom right) render as separate
+///   tiny-text lines and do not consume main slots
+/// - dots and commas combine with the left-adjacent character, so e.g.
+///   "1,234,567" fits in 7 slots ("1," and "4," share a position)
+/// - pushes are rate limited to at most 1/minute (docs recommend every
+///   5 minutes); a 429 body is {"error": "Please wait X seconds"} or
+///   {"error": "Display busy animating"} — wait and retry
+/// - `/api/status` reads are not rate limited
+///
 #[derive(Debug, Deserialize)]
 struct TextRequest {
     payload: String,
@@ -36,8 +65,18 @@ struct TextRequest {
 /// 99 + sym=$            ␠ ␠ ␠ ␠ $ 9 9           sym left, right-justified
 /// 123456 + pair=AB/CD   /AB/CD 1 2 3 4 5 6      pair replaces leftmost digit
 /// 1234567 + pair=AB/CD  /AB/CD ␠ 1. 2 3 5 /MIL  overflow garbles
-/// sym=USD               ValueError: USD         crashes (render.py:280)
-/// sym=bitcoin           ValueError: bitcoin     crashes (render.py:280)
+/// sym=bitcoin (1.2.3)   "bitcoin" (literal)     logo mapping broken: renders
+///                                               text, device flips to
+///                                               showing "err.problem"
+/// sym=bitcoin (1.2.2)   "=bitcoin"              renders the logo glyph;
+///                                               `=` prefix marks it special
+///
+/// Verified against firmware 1.2.3 (2026-12): number/0 + pair=Happ/BDAY
+/// renders ['/HAPP/BDAY', '␠', '␠', '␠', '␠', '␠', '0'] — pair takes slot 0,
+/// number right-justified in the remaining six. Verified 2026-12 on both
+/// firmwares: sym=bitcoin is broken on 1.2.3 (literal text + err.problem)
+/// and works on 1.2.2 (=bitcoin marker); sym=$ works on both. Remaining
+/// rows are from notes/docs and were not re-verified.
 #[derive(Debug, Deserialize)]
 struct NumberRequest {
     number: u32,

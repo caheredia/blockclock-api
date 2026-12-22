@@ -4,13 +4,9 @@ use std::fs::File;
 use std::io::prelude::*;
 use std::net::IpAddr;
 use std::path::Path;
+use ureq::Request;
 
 // primitive objects
-//
-#[derive(Debug, Deserialize)]
-struct Endpoint {
-    path: Option<String>,
-}
 
 /// Used as data class for `text` endpoint, left-aligned into 7 slots with symbol on the right
 ///
@@ -54,10 +50,7 @@ struct NumberRequest {
 #[derive(Debug, Deserialize)]
 struct Config {
     ip: String,
-    endpoints: Option<Vec<Endpoint>>,
     texts: Option<Vec<TextRequest>>,
-    // port: Option<u16>,
-    // password: Option<String>,
 }
 
 /// Converts a toml file to a string
@@ -79,7 +72,7 @@ pub fn read_toml_file() -> String {
     return toml_str;
 }
 
-pub fn read_urls_from_toml_config(toml_str: String) -> Vec<String> {
+pub fn read_urls_from_toml_config(toml_str: String) -> Option<Vec<Request>> {
     // parse toml
     let config: Config = match toml::from_str(&toml_str) {
         Ok(config) => config,
@@ -91,30 +84,15 @@ pub fn read_urls_from_toml_config(toml_str: String) -> Vec<String> {
         Err(_) => panic!("Not a valid IP address"),
     };
 
-    let endpoints = match config.endpoints {
-        Some(e) => e,
-        None => panic!("No Endpoints found"),
-    };
-
     let texts = match config.texts {
         Some(t) => t,
         None => Vec::new(),
     };
 
-    // append ip to path
-    let mut urls = Vec::new();
-    for endpoint in endpoints {
-        match endpoint.path {
-            Some(path) => urls.push(format!("http://{}/api/{}", ip.to_string(), path)),
-            None => continue,
-        }
-    }
-    // TODO
-    //  Refactor this function to yield a lazy ureq
     let mut requests = Vec::new();
 
     for text in texts {
-        let url = format!("http://{}/api/show/path{}", ip.to_string(), text.payload);
+        let url = format!("http://{}/api/show/text/{}", ip.to_string(), text.payload);
         let mut text_req = ureq::get(&url);
 
         // query params
@@ -134,7 +112,7 @@ pub fn read_urls_from_toml_config(toml_str: String) -> Vec<String> {
         requests.push(text_req)
     }
 
-    urls
+    return Some(requests);
 }
 
 #[cfg(test)]
@@ -145,17 +123,19 @@ mod tests {
     fn test_read_urls_from_toml_config_positive_case() {
         let config_str = "
             ip='127.0.0.1'
-            [[endpoints]]
-            path = 'show/text/Wow'
-            [[endpoints]]
-            path = 'pick/cm.markets.sats_per_dollar'
+
+            [[texts]]
+            payload = 'HiBaby'
+            pair = 'Happ/BDAY'
+            tl = 'It is your anniversary'
+            bl = 'This one also has a limit'
             ";
+        let requests = read_urls_from_toml_config(config_str.to_string()).unwrap();
         assert_eq!(
             vec![
-                "http://127.0.0.1/api/show/text/Wow",
-                "http://127.0.0.1/api/pick/cm.markets.sats_per_dollar"
+                "http://127.0.0.1/api/show/text/HiBaby?pair=Happ%2FBDAY&tl=It+is+your+anniversary"
             ],
-            read_urls_from_toml_config(config_str.to_string())
+            requests.iter().map(|r| r.url()).collect::<Vec<&str>>()
         );
     }
 

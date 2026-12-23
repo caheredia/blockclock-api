@@ -90,6 +90,7 @@ struct NumberRequest {
 struct Config {
     ip: String,
     texts: Option<Vec<TextRequest>>,
+    numbers: Option<Vec<NumberRequest>>,
 }
 
 /// Converts a toml file to a string
@@ -128,6 +129,11 @@ pub fn read_urls_from_toml_config(toml_str: String) -> Option<Vec<Request>> {
         None => Vec::new(),
     };
 
+    let numbers = match config.numbers {
+        Some(n) => n,
+        None => Vec::new(),
+    };
+
     let mut requests = Vec::new();
 
     for text in texts {
@@ -149,6 +155,27 @@ pub fn read_urls_from_toml_config(toml_str: String) -> Option<Vec<Request>> {
         };
 
         requests.push(text_req)
+    }
+
+    for num in numbers {
+        let url = format!("http://{}/api/show/number/{}", ip.to_string(), num.number);
+        let mut num_req = ureq::get(&url);
+
+        // query params
+        if let Some(pair) = num.pair {
+            num_req = num_req.query("pair", &pair);
+        };
+        if let Some(sym) = num.sym {
+            num_req = num_req.query("sym", &sym);
+        };
+        if let Some(tl) = num.tl {
+            num_req = num_req.query("tl", &tl);
+        };
+        if let Some(br) = num.br {
+            num_req = num_req.query("br", &br);
+        };
+
+        requests.push(num_req)
     }
 
     return Some(requests);
@@ -174,6 +201,23 @@ mod tests {
             vec![
                 "http://127.0.0.1/api/show/text/HiBaby?pair=Happ%2FBDAY&tl=It+is+your+anniversary"
             ],
+            requests.iter().map(|r| r.url()).collect::<Vec<&str>>()
+        );
+    }
+
+    #[test]
+    fn test_read_urls_from_toml_config_positive_case_numbers() {
+        let config_str = "
+            ip='127.0.0.1'
+
+            [[numbers]]
+            number = 1299
+            tl = 'The money'
+            sym = 'USD'
+            ";
+        let requests = read_urls_from_toml_config(config_str.to_string()).unwrap();
+        assert_eq!(
+            vec!["http://127.0.0.1/api/show/number/1299?sym=USD&tl=The+money"],
             requests.iter().map(|r| r.url()).collect::<Vec<&str>>()
         );
     }

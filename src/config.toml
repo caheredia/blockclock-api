@@ -1,7 +1,7 @@
 ip = "192.168.33.210"
 
-[[texts]]
-payload = "HiBaby"
-pair = "Happ/BDAY"
-tl = "It is your anniversary"
-bl = "This one also has a limit"
+[[numbers]]
+number = 1299
+tl = 'The money'
+bl = 'Its all fake'
+sym = 'USD'

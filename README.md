@@ -64,6 +64,35 @@ Display a number with a pair
 ```console
 curl --http0.9 --digest "http://192.168.33.210/api/show/number/12999?pair=USD/BTC&sym=$"
 ```
+Display number with symbol
+```console
+  ❯ curl --http0.9 "http://192.168.33.210/api/show/number/1278?sym=USD" | jq
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+100    220   0    220   0      0    109      0           00:02            118
+{
+  "rendered": {
+    "number": null,
+    "pair": null,
+    "tl_text": null,
+    "label": null,
+    "contents": [
+      " ",
+      " ",
+      "$",
+      "1",
+      "2",
+      "7",
+      "8"
+    ],
+    "string": null,
+    "br_text": null,
+    "is_error": false,
+    "tag": "static.api"
+  },
+  "status": "Worked"
+}
+```
 
 Display time
 ```console
@@ -149,3 +178,18 @@ curl "http://192.168.33.210/api/ou_text/6/HAPP/BDAY"
 curl "http://192.168.33.210/api/status"
 # contents: ["H","i","B","a","b","y","/HAPP/BDAY"]
 ```
+
+LED flash behavior (verified 2026-12, firmware 1.2.2)
+- "Flash Lights When Changing" (`led_chg`, set via the web UI) is enabled
+  (red) on this device, but manual API pushes do NOT trigger it: pushing
+  `/api/show/number/...` with changed content produces no flash
+- the auto-flash appears tied to the clock's own interval/tag-rotation
+  changes; with Update Rate set to Manual, nothing changes on its own, so
+  the only flash left is the explicit endpoint
+- `/api/lights/flash` runs the configured flash animation and returns
+  {"status": "Flashed some lights"} ("Flashing disabled" if led_chg is Off);
+  to light up on a push, call it explicitly right after the push
+- the flash blocks the (single-threaded) HTTP server while it animates:
+  observed 2-20s for the call itself, and follow-up requests queue behind
+  it until the loop frees up
+- `/api/lights/{RRGGBBWW|RGBW|RGB|off|white}` sets the LEDs directly

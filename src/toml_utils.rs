@@ -139,7 +139,7 @@ pub fn read_urls_from_toml_config(toml_str: String) -> Option<Vec<Request>> {
     for text in texts {
         let url = format!("http://{}/api/show/text/{}", ip.to_string(), text.payload);
         let mut text_req = ureq::get(&url);
-
+        // TODO: Refactor query params into helper function
         // query params
         if let Some(pair) = text.pair {
             text_req = text_req.query("pair", &pair);

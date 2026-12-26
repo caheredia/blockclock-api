@@ -6,6 +6,7 @@
 - add scheme to config, make "http" default
 - look into src:Path for loading files
 - https://spotlight.soy/detail?article_id=swpoxdmfd
+- How should the program behave when no endpoints are present? A graceful shutdown or a panic?
 
  1. One countdown: read a name and target date from TOML; calculate
     remaining calendar days.

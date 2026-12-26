@@ -4,7 +4,6 @@ use std::fs::File;
 use std::io::prelude::*;
 use std::net::IpAddr;
 use std::path::Path;
-use ureq::Request;
 
 // primitive objects
 
@@ -112,7 +111,7 @@ pub fn read_toml_file() -> String {
     return toml_str;
 }
 
-pub fn read_urls_from_toml_config(toml_str: String) -> Option<Vec<Request>> {
+pub fn read_urls_from_toml_config(toml_str: String) -> Option<Vec<String>> {
     // parse toml
     let config: Config = match toml::from_str(&toml_str) {
         Ok(config) => config,
@@ -178,7 +177,11 @@ pub fn read_urls_from_toml_config(toml_str: String) -> Option<Vec<Request>> {
         requests.push(num_req)
     }
 
-    return Some(requests);
+    let urls: Vec<String> = requests
+        .iter()
+        .map(|r| r.uri_ref().unwrap().to_string())
+        .collect();
+    return Some(urls);
 }
 
 #[cfg(test)]
@@ -201,7 +204,7 @@ mod tests {
             vec![
                 "http://127.0.0.1/api/show/text/HiBaby?pair=Happ%2FBDAY&tl=It+is+your+anniversary"
             ],
-            requests.iter().map(|r| r.url()).collect::<Vec<&str>>()
+            requests
         );
     }
 
@@ -218,7 +221,7 @@ mod tests {
         let requests = read_urls_from_toml_config(config_str.to_string()).unwrap();
         assert_eq!(
             vec!["http://127.0.0.1/api/show/number/1299?sym=USD&tl=The+money"],
-            requests.iter().map(|r| r.url()).collect::<Vec<&str>>()
+            requests
         );
     }
 

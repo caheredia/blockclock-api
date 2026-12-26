@@ -1,0 +1,53 @@
+use serde_derive::Deserialize;
+use ureq::Agent;
+
+pub const COINBASE_BTC_PRICE: &str = "https://api.coinbase.com/v2/prices/BTC-USD/spot";
+
+#[derive(Debug, Deserialize)]
+struct PriceData {
+    amount: String,
+    base: String,
+    currency: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CoinbaseData {
+    data: PriceData,
+}
+
+fn fetch_btc_usd_price_generic(
+    fetch: impl Fn(&str) -> Result<String, ureq::Error>,
+) -> Result<CoinbaseData, ureq::Error> {
+    let response = fetch(COINBASE_BTC_PRICE)?;
+    let data: CoinbaseData = serde_json::from_str(&response)?;
+
+    Ok(data)
+}
+
+pub fn fetch_btc_usd_price(agent: Agent) -> Result<CoinbaseData, ureq::Error> {
+    fetch_btc_usd_price_generic(|url| {
+        let response = agent.get(url).call()?.body_mut().read_to_string()?;
+
+        Ok(response)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_fetch_btc_usd_price() {
+        let fake = |url: &str| {
+            assert_eq!(url, "https://api.coinbase.com/v2/prices/BTC-USD/spot");
+
+            Ok(r#"{"data":{"amount":"87250.00","base":"BTC","currency":"US"}}"#.to_string())
+        };
+
+        let result = fetch_btc_usd_price_generic(&fake).unwrap();
+
+        assert_eq!(result.data.base, "BTC");
+        assert_eq!(result.data.currency, "US");
+        assert_eq!(result.data.amount, "87250.00");
+    }
+}

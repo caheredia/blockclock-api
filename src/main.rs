@@ -4,9 +4,7 @@ use std::time::Duration;
 // use time_utils::{formatted_date, get_now};
 mod adapters;
 mod toml_utils;
-use adapters::fetch_btc_usd_price;
 use toml_utils::{read_toml_file, read_urls_from_toml_config};
-use ureq::Agent;
 
 fn main() {
     let toml_str = read_toml_file();
@@ -16,13 +14,6 @@ fn main() {
     for url in &urls {
         println!("\t {:#?}", url)
     }
-
-    // let timestamp = get_now();
-    // formatted_date(timestamp);
-    let agent: Agent = Agent::config_builder().build().into();
-    let amount = fetch_btc_usd_price(agent).unwrap();
-    dbg!(&amount);
-    println!("\t {:#?}", amount);
 
     loop {
         for url in &urls {

@@ -88,7 +88,7 @@ struct NumberRequest {
 
 #[derive(Debug, Deserialize)]
 struct Config {
-    ip: String,
+    base_url: String,
     texts: Option<Vec<TextRequest>>,
     numbers: Option<Vec<NumberRequest>>,
 }
@@ -158,13 +158,10 @@ pub fn read_toml_file() -> String {
 
 pub fn read_urls_from_toml_config(toml_str: String) -> Option<Vec<String>> {
     // parse toml
-    let config: Config = match toml::from_str(&toml_str) {
-        Ok(config) => config,
-        Err(_) => panic!("Invalid config, can't parse to string"),
-    };
+    let config: Config = toml::from_str(&toml_str).expect("Invalid config, can't parse to string");
 
-    let ip: IpAddr = match config.ip.parse() {
-        Ok(ip) => ip,
+    let ip: IpAddr = match config.base_url.parse() {
+        Ok(url) => url,
         Err(_) => panic!("Not a valid IP address"),
     };
 
@@ -236,7 +233,7 @@ mod tests {
     #[test]
     fn test_read_urls_from_toml_config_text() {
         let config_str = "
-            ip='http://127.0.0.1'
+            base_url='http://127.0.0.1'
 
             [[texts]]
             payload = 'HiBaby'
@@ -249,14 +246,14 @@ mod tests {
 
         assert_eq!(
             "http://127.0.0.1/api/show/text/HiBaby?pair=Happ%2FBDAY&tl=It+is+your+anniversary&br=This+one+also+has+a+limit",
-            text.query_string(&config.ip).unwrap()
+            text.query_string(&config.base_url).unwrap()
         );
     }
 
     #[test]
     fn test_read_urls_from_toml_config_numbers() {
         let config_str = "
-            ip='http://127.0.0.1'
+            base_url='http://127.0.0.1'
 
             [[numbers]]
             number = 1299
@@ -269,7 +266,7 @@ mod tests {
 
         assert_eq!(
             "http://127.0.0.1/api/show/number/1299?sym=USD&tl=The+money",
-            num.query_string(&config.ip).unwrap()
+            num.query_string(&config.base_url).unwrap()
         );
     }
 
@@ -284,6 +281,6 @@ mod tests {
     #[should_panic(expected = "Not a valid IP address")]
     fn test_read_urls_from_toml_config_bad_ip() {
         // missing endpoints
-        read_urls_from_toml_config("ip='127.0.1'".to_string());
+        read_urls_from_toml_config("base_url='127.0.1'".to_string());
     }
 }

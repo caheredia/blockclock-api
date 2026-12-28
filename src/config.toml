@@ -1,7 +1,12 @@
-ip = "192.168.33.210"
+ip = "http://192.168.33.210"
 
 [[numbers]]
 number = 1299
 tl = 'The money'
-bl = 'Its all fake'
+br = 'Its all fake'
 sym = 'USD'
+
+[[texts]]
+payload = 'HiLalia'
+tl = 'Bueno Dias!'
+br = 'Look twice before crossing'

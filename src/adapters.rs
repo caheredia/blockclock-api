@@ -34,7 +34,8 @@ fn fetch_btc_usd_price_generic(
     Ok(data)
 }
 
-pub fn fetch_btc_usd_price(agent: Agent) -> Result<CoinbaseData, ureq::Error> {
+fn fetch_btc_usd_price() -> Result<CoinbaseData, ureq::Error> {
+    let agent: Agent = Agent::config_builder().build().into();
     fetch_btc_usd_price_generic(|url| {
         let response = agent.get(url).call()?.body_mut().read_to_string()?;
 

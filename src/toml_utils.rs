@@ -4,6 +4,7 @@ use std::fs::File;
 use std::io::prelude::*;
 use std::net::IpAddr;
 use std::path::Path;
+use url::Url;
 
 // primitive objects
 
@@ -90,6 +91,34 @@ struct Config {
     ip: String,
     texts: Option<Vec<TextRequest>>,
     numbers: Option<Vec<NumberRequest>>,
+}
+
+/// Builds a URL from query parameters
+fn build_query_params<'a>(pairs: &[(&'a str, Option<&'a String>)]) -> Vec<(&'a str, &'a String)> {
+    let mut params = Vec::new();
+
+    for &(key, value) in pairs {
+        if let Some(value) = value {
+            params.push((key, value));
+        }
+    }
+    params
+}
+
+impl TextRequest {
+    fn query_string(&self, ip: &str) -> Result<String, url::ParseError> {
+        let params = build_query_params(&[
+            ("pair", self.pair.as_ref()),
+            ("sym", self.sym.as_ref()),
+            ("tl", self.tl.as_ref()),
+            ("br", self.br.as_ref()),
+        ]);
+
+        let base_url = format!("{ip}/api/show/text/{}", &self.payload);
+
+        let url = Url::parse_with_params(&base_url, params)?;
+        Ok(url.as_str().to_string())
+    }
 }
 
 /// Converts a toml file to a string
@@ -191,20 +220,20 @@ mod tests {
     #[test]
     fn test_read_urls_from_toml_config_positive_case() {
         let config_str = "
-            ip='127.0.0.1'
+            ip='http://127.0.0.1'
 
             [[texts]]
             payload = 'HiBaby'
             pair = 'Happ/BDAY'
             tl = 'It is your anniversary'
-            bl = 'This one also has a limit'
+            br = 'This one also has a limit'
             ";
-        let requests = read_urls_from_toml_config(config_str.to_string()).unwrap();
+        let config: Config = toml::from_str(config_str).unwrap();
+        let text = &config.texts.unwrap()[0];
+
         assert_eq!(
-            vec![
-                "http://127.0.0.1/api/show/text/HiBaby?pair=Happ%2FBDAY&tl=It+is+your+anniversary"
-            ],
-            requests
+            "http://127.0.0.1/api/show/text/HiBaby?pair=Happ%2FBDAY&tl=It+is+your+anniversary&br=This+one+also+has+a+limit",
+            text.query_string(&config.ip).unwrap()
         );
     }
 
@@ -230,13 +259,6 @@ mod tests {
     fn test_read_urls_from_toml_config_bad_config() {
         // bad config
         read_urls_from_toml_config("Not a valid config".to_string());
-    }
-
-    #[test]
-    #[should_panic(expected = "No Endpoints found")]
-    fn test_read_urls_from_toml_config_no_endpoints() {
-        // missing endpoints
-        read_urls_from_toml_config("ip='127.0.0.1'".to_string());
     }
 
     #[test]

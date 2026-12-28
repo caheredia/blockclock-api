@@ -20,7 +20,8 @@ fn main() {
     // let timestamp = get_now();
     // formatted_date(timestamp);
     let agent: Agent = Agent::config_builder().build().into();
-    let amount = fetch_btc_usd_price(agent);
+    let amount = fetch_btc_usd_price(agent).unwrap();
+    dbg!(&amount);
     println!("\t {:#?}", amount);
 
     loop {

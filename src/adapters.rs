@@ -1,11 +1,21 @@
+use serde::{de::Error as _, Deserialize as _, Deserializer};
 use serde_derive::Deserialize;
 use ureq::Agent;
 
 pub const COINBASE_BTC_PRICE: &str = "https://api.coinbase.com/v2/prices/BTC-USD/spot";
 
+fn deserialize_int_from_decimal_string<'de, D>(d: D) -> Result<i64, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let s = String::deserialize(d)?; // borrowed, no allocation
+    s.parse::<f64>().map(|f| f as i64).map_err(D::Error::custom)
+}
+
 #[derive(Debug, Deserialize)]
 struct PriceData {
-    amount: String,
+    #[serde(deserialize_with = "deserialize_int_from_decimal_string")]
+    amount: i64,
     base: String,
     currency: String,
 }
@@ -48,6 +58,6 @@ mod tests {
 
         assert_eq!(result.data.base, "BTC");
         assert_eq!(result.data.currency, "US");
-        assert_eq!(result.data.amount, "87250.00");
+        assert_eq!(result.data.amount, 87250);
     }
 }

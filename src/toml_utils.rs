@@ -93,7 +93,7 @@ struct Config {
     numbers: Option<Vec<NumberRequest>>,
 }
 
-/// Builds a URL from query parameters
+/// Builds an array of query parameters
 fn build_query_params<'a>(pairs: &[(&'a str, Option<&'a String>)]) -> Vec<(&'a str, &'a String)> {
     let mut params = Vec::new();
 
@@ -115,6 +115,22 @@ impl TextRequest {
         ]);
 
         let base_url = format!("{ip}/api/show/text/{}", &self.payload);
+
+        let url = Url::parse_with_params(&base_url, params)?;
+        Ok(url.as_str().to_string())
+    }
+}
+
+impl NumberRequest {
+    fn query_string(&self, ip: &str) -> Result<String, url::ParseError> {
+        let params = build_query_params(&[
+            ("pair", self.pair.as_ref()),
+            ("sym", self.sym.as_ref()),
+            ("tl", self.tl.as_ref()),
+            ("br", self.br.as_ref()),
+        ]);
+
+        let base_url = format!("{ip}/api/show/number/{}", &self.number);
 
         let url = Url::parse_with_params(&base_url, params)?;
         Ok(url.as_str().to_string())
@@ -218,7 +234,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_read_urls_from_toml_config_positive_case() {
+    fn test_read_urls_from_toml_config_text() {
         let config_str = "
             ip='http://127.0.0.1'
 
@@ -238,19 +254,22 @@ mod tests {
     }
 
     #[test]
-    fn test_read_urls_from_toml_config_positive_case_numbers() {
+    fn test_read_urls_from_toml_config_numbers() {
         let config_str = "
-            ip='127.0.0.1'
+            ip='http://127.0.0.1'
 
             [[numbers]]
             number = 1299
             tl = 'The money'
             sym = 'USD'
             ";
-        let requests = read_urls_from_toml_config(config_str.to_string()).unwrap();
+
+        let config: Config = toml::from_str(config_str).unwrap();
+        let num = &config.numbers.unwrap()[0];
+
         assert_eq!(
-            vec!["http://127.0.0.1/api/show/number/1299?sym=USD&tl=The+money"],
-            requests
+            "http://127.0.0.1/api/show/number/1299?sym=USD&tl=The+money",
+            num.query_string(&config.ip).unwrap()
         );
     }
 

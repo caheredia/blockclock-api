@@ -4,11 +4,11 @@ use std::time::Duration;
 // use time_utils::{formatted_date, get_now};
 mod adapters;
 mod toml_utils;
-use toml_utils::{read_toml_file, read_urls_from_toml_config};
+use toml_utils::{generate_urls_from_toml_config, read_toml_file};
 
 fn main() {
     let toml_str = read_toml_file();
-    let urls = read_urls_from_toml_config(toml_str).unwrap();
+    let urls = generate_urls_from_toml_config(toml_str).unwrap();
     println!("Calling endpoints:");
 
     for url in &urls {

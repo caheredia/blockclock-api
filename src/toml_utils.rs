@@ -2,7 +2,6 @@ use serde_derive::Deserialize;
 use std::env;
 use std::fs::File;
 use std::io::prelude::*;
-use std::net::IpAddr;
 use std::path::Path;
 use url::Url;
 
@@ -85,7 +84,7 @@ struct NumberRequest {
     tl: Option<String>,
     br: Option<String>,
 }
-
+// TODO: add a frequency parameter
 #[derive(Debug, Deserialize)]
 struct Config {
     base_url: String,
@@ -156,15 +155,14 @@ pub fn read_toml_file() -> String {
     return toml_str;
 }
 
-pub fn read_urls_from_toml_config(toml_str: String) -> Option<Vec<String>> {
+pub fn generate_urls_from_toml_config(
+    toml_str: String,
+) -> Result<Vec<String>, Box<dyn std::error::Error>> {
     // parse toml
     let config: Config = toml::from_str(&toml_str).expect("Invalid config, can't parse to string");
 
-    let ip: IpAddr = match config.base_url.parse() {
-        Ok(url) => url,
-        Err(_) => panic!("Not a valid IP address"),
-    };
-
+    let base_url: Url = Url::parse(&config.base_url).expect("Not a valid base URL");
+    // TODO look for one liner to unpack this
     let texts = match config.texts {
         Some(t) => t,
         None => Vec::new(),
@@ -178,8 +176,11 @@ pub fn read_urls_from_toml_config(toml_str: String) -> Option<Vec<String>> {
     let mut requests = Vec::new();
 
     for text in texts {
-        let url = format!("http://{}/api/show/text/{}", ip.to_string(), text.payload);
-        let mut text_req = ureq::get(&url);
+        let text_url = base_url
+            .join(&format!("api/show/text/{}", text.payload))
+            .map_err(|e| format!("Invalid URL {}", e))?;
+
+        let mut text_req = ureq::get(text_url.as_str());
         // TODO: Refactor query params into helper function
         // query params
         if let Some(pair) = text.pair {
@@ -199,8 +200,11 @@ pub fn read_urls_from_toml_config(toml_str: String) -> Option<Vec<String>> {
     }
 
     for num in numbers {
-        let url = format!("http://{}/api/show/number/{}", ip.to_string(), num.number);
-        let mut num_req = ureq::get(&url);
+        let num_url = base_url
+            .join(&format!("api/show/number/{}", num.number))
+            .map_err(|e| format!("Invalid URL {}", e))?;
+
+        let mut num_req = ureq::get(num_url.as_str());
 
         // query params
         if let Some(pair) = num.pair {
@@ -223,7 +227,7 @@ pub fn read_urls_from_toml_config(toml_str: String) -> Option<Vec<String>> {
         .iter()
         .map(|r| r.uri_ref().unwrap().to_string())
         .collect();
-    return Some(urls);
+    return Ok(urls);
 }
 
 #[cfg(test)]
@@ -236,7 +240,7 @@ mod tests {
             base_url='http://127.0.0.1'
 
             [[texts]]
-            payload = 'HiBaby'
+            payload = 'HiSam'
             pair = 'Happ/BDAY'
             tl = 'It is your anniversary'
             br = 'This one also has a limit'
@@ -245,7 +249,7 @@ mod tests {
         let text = &config.texts.unwrap()[0];
 
         assert_eq!(
-            "http://127.0.0.1/api/show/text/HiBaby?pair=Happ%2FBDAY&tl=It+is+your+anniversary&br=This+one+also+has+a+limit",
+            "http://127.0.0.1/api/show/text/HiSam?pair=Happ%2FBDAY&tl=It+is+your+anniversary&br=This+one+also+has+a+limit",
             text.query_string(&config.base_url).unwrap()
         );
     }
@@ -274,13 +278,13 @@ mod tests {
     #[should_panic(expected = "Invalid config, can't parse to string")]
     fn test_read_urls_from_toml_config_bad_config() {
         // bad config
-        read_urls_from_toml_config("Not a valid config".to_string());
+        generate_urls_from_toml_config("Not a valid config".to_string());
     }
 
     #[test]
-    #[should_panic(expected = "Not a valid IP address")]
+    #[should_panic(expected = "Not a valid base URL: RelativeUrlWithoutBase")]
     fn test_read_urls_from_toml_config_bad_ip() {
         // missing endpoints
-        read_urls_from_toml_config("base_url='127.0.1'".to_string());
+        generate_urls_from_toml_config("base_url='127.0.1'".to_string());
     }
 }

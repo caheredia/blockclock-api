@@ -8,15 +8,15 @@ use toml_utils::{generate_urls_from_toml_config, read_toml_file};
 
 fn main() {
     let toml_str = read_toml_file();
-    let urls = generate_urls_from_toml_config(toml_str).unwrap();
-    println!("Calling endpoints:");
+    let internal_urls = generate_urls_from_toml_config(toml_str).unwrap();
 
-    for url in &urls {
+    println!("Calling endpoints:\n");
+    for url in &internal_urls {
         println!("\t {:#?}", url)
     }
 
     loop {
-        for url in &urls {
+        for url in &internal_urls {
             println!("URL: {:#?}", url);
             make_request(url);
             sleep(Duration::from_secs(2 * 60));

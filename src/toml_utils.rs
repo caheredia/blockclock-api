@@ -84,12 +84,15 @@ struct NumberRequest {
     tl: Option<String>,
     br: Option<String>,
 }
+
 // TODO: add a frequency parameter
 #[derive(Debug, Deserialize)]
 struct Config {
     base_url: String,
-    texts: Option<Vec<TextRequest>>,
-    numbers: Option<Vec<NumberRequest>>,
+    #[serde(default)]
+    texts: Vec<TextRequest>,
+    #[serde(default)]
+    numbers: Vec<NumberRequest>,
 }
 
 /// Builds an array of query parameters
@@ -162,20 +165,10 @@ pub fn generate_urls_from_toml_config(
     let config: Config = toml::from_str(&toml_str).expect("Invalid config, can't parse to string");
 
     let base_url: Url = Url::parse(&config.base_url).expect("Not a valid base URL");
-    // TODO look for one liner to unpack this
-    let texts = match config.texts {
-        Some(t) => t,
-        None => Vec::new(),
-    };
-
-    let numbers = match config.numbers {
-        Some(n) => n,
-        None => Vec::new(),
-    };
 
     let mut requests = Vec::new();
 
-    for text in texts {
+    for text in config.texts {
         let text_url = base_url
             .join(&format!("api/show/text/{}", text.payload))
             .map_err(|e| format!("Invalid URL {}", e))?;
@@ -199,7 +192,7 @@ pub fn generate_urls_from_toml_config(
         requests.push(text_req)
     }
 
-    for num in numbers {
+    for num in config.numbers {
         let num_url = base_url
             .join(&format!("api/show/number/{}", num.number))
             .map_err(|e| format!("Invalid URL {}", e))?;
@@ -246,7 +239,7 @@ mod tests {
             br = 'This one also has a limit'
             ";
         let config: Config = toml::from_str(config_str).unwrap();
-        let text = &config.texts.unwrap()[0];
+        let text = &config.texts[0];
 
         assert_eq!(
             "http://127.0.0.1/api/show/text/HiSam?pair=Happ%2FBDAY&tl=It+is+your+anniversary&br=This+one+also+has+a+limit",
@@ -266,7 +259,7 @@ mod tests {
             ";
 
         let config: Config = toml::from_str(config_str).unwrap();
-        let num = &config.numbers.unwrap()[0];
+        let num = &config.numbers[0];
 
         assert_eq!(
             "http://127.0.0.1/api/show/number/1299?sym=USD&tl=The+money",

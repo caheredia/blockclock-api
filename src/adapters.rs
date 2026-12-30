@@ -1,8 +1,14 @@
 use serde::{de::Error as _, Deserialize as _, Deserializer};
 use serde_derive::Deserialize;
+use std::{env, fs, io};
 use ureq::Agent;
 
-// INPUT
+/// Converts a toml file to a string
+pub fn read_toml_file() -> io::Result<String> {
+    let file_path = env::current_dir()?.join("src/config.toml");
+
+    fs::read_to_string(file_path)
+}
 
 pub const COINBASE_BTC_PRICE: &str = "https://api.coinbase.com/v2/prices/BTC-USD/spot";
 
@@ -43,11 +49,6 @@ fn fetch_btc_usd_price() -> Result<CoinbaseData, ureq::Error> {
 
         Ok(response)
     })
-}
-
-// OUTPUT
-pub struct Blockclock {
-    agent: Agent,
 }
 
 #[cfg(test)]

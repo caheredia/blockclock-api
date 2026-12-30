@@ -4,33 +4,27 @@ use std::time::Duration;
 // use time_utils::{formatted_date, get_now};
 use blockclock_api::domain::Config;
 use blockclock_api::{domain, service};
+use ureq::Agent;
 
-/// I need to find a way to regernate the spot price for every call in the loop, so this won't be static like the text and num objects. I was hoping to concat all composed urls but this is a dynamic value.
-///
+// I need to find a way to regernate the spot price for every call in the loop, so this won't be static like the text and num objects. I was hoping to concat all composed urls but this is a dynamic value.
+//
 fn main() {
-    let config: Config = service::load_config();
-    println!("{:#?} ", config)
-
-    // println!("Calling endpoints:\n");
-    // for url in &internal_urls {
-    //     println!("\t {:#?}", url)
-    // }
-
-    // loop {
-    //     for url in &internal_urls {
-    //         println!("URL: {:#?}", url);
-    //         make_request(url);
-    //         sleep(Duration::from_secs(2 * 60));
-    //     }
-    // }
-}
-
-fn make_request(url: &str) {
-    match ureq::get(url).call() {
-        Ok(response) => println!("response: {:#?}", response),
-        Err(ureq::Error::StatusCode(code)) => {
-            println!("code: {} ", code)
+    let config: Config = match service::load_config() {
+        Ok(config) => config,
+        Err(error) => {
+            eprint!("Could not load file: {error}");
+            std::process::exit(1)
         }
-        Err(_) => println!("Could not process request"),
+    };
+
+    let items = service::make_items(&config);
+    let agent: Agent = Agent::config_builder().build().into();
+    dbg!(&items);
+    loop {
+        for item in &items {
+            service::show(item, &config.base_url, service::send);
+            println!("{}", &config.base_url);
+            sleep(Duration::from_secs(2 * 60));
+        }
     }
 }

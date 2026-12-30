@@ -1,8 +1,4 @@
 use serde_derive::Deserialize;
-use std::env;
-use std::fs::File;
-use std::io::prelude::*;
-use std::path::Path;
 use url::Url;
 
 // primitive objects
@@ -44,8 +40,8 @@ use url::Url;
 ///   {"error": "Display busy animating"} — wait and retry
 /// - `/api/status` reads are not rate limited
 ///
-#[derive(Debug, Deserialize)]
-struct TextRequest {
+#[derive(Clone, Debug, Deserialize)]
+pub struct TextRequest {
     payload: String,
     pair: Option<String>,
     sym: Option<String>,
@@ -76,8 +72,8 @@ struct TextRequest {
 /// firmwares: sym=bitcoin is broken on 1.2.3 (literal text + err.problem)
 /// and works on 1.2.2 (=bitcoin marker); sym=$ works on both. Remaining
 /// rows are from notes/docs and were not re-verified.
-#[derive(Debug, Deserialize)]
-struct NumberRequest {
+#[derive(Clone, Debug, Deserialize)]
+pub struct NumberRequest {
     number: u32,
     pair: Option<String>,
     sym: Option<String>,
@@ -86,6 +82,7 @@ struct NumberRequest {
 }
 
 /// Main will iterate through these items
+#[derive(Debug)]
 pub enum Item {
     Text(TextRequest),
     Number(NumberRequest),
@@ -95,11 +92,11 @@ pub enum Item {
 // TODO: add a frequency parameter
 #[derive(Debug, Deserialize)]
 pub struct Config {
-    base_url: Url,
+    pub base_url: Url,
     #[serde(default)]
-    texts: Vec<TextRequest>,
+    pub texts: Vec<TextRequest>,
     #[serde(default)]
-    numbers: Vec<NumberRequest>,
+    pub numbers: Vec<NumberRequest>,
 }
 
 /// Builds an array of query parameters
@@ -115,7 +112,7 @@ fn build_query_params<'a>(pairs: &[(&'a str, Option<&'a String>)]) -> Vec<(&'a s
 }
 
 impl TextRequest {
-    fn query_string(&self, base_url: &Url) -> Result<String, url::ParseError> {
+    pub fn compose_url(&self, base_url: &Url) -> Result<String, url::ParseError> {
         let params = build_query_params(&[
             ("pair", self.pair.as_ref()),
             ("sym", self.sym.as_ref()),
@@ -131,7 +128,7 @@ impl TextRequest {
 }
 
 impl NumberRequest {
-    fn query_string(&self, base_url: &Url) -> Result<String, url::ParseError> {
+    pub fn compose_url(&self, base_url: &Url) -> Result<String, url::ParseError> {
         let params = build_query_params(&[
             ("pair", self.pair.as_ref()),
             ("sym", self.sym.as_ref()),
@@ -144,25 +141,6 @@ impl NumberRequest {
 
         Ok(url.as_str().to_string())
     }
-}
-
-/// Converts a toml file to a string
-pub fn read_toml_file() -> String {
-    // read file
-    let file_path =
-        Path::new(env::current_dir().unwrap().to_str().unwrap()).join("src/config.toml");
-    let mut file = match File::open(&file_path) {
-        Ok(f) => f,
-        Err(e) => panic!("no such file {} exception:{}", file_path.display(), e),
-    };
-
-    // convert toml to string
-    let mut toml_str = String::new();
-    match file.read_to_string(&mut toml_str) {
-        Ok(s) => s,
-        Err(e) => panic!("Error Reading file: {}", e),
-    };
-    return toml_str;
 }
 
 #[cfg(test)]
@@ -185,7 +163,7 @@ mod tests {
 
         assert_eq!(
             "http://127.0.0.1/api/show/text/HiSam?pair=Happ%2FBDAY&tl=It+is+your+anniversary&br=This+one+also+has+a+limit",
-            text.query_string(&config.base_url).unwrap()
+            text.compose_url(&config.base_url).unwrap()
         );
     }
 
@@ -205,7 +183,7 @@ mod tests {
 
         assert_eq!(
             "http://127.0.0.1/api/show/number/1299?sym=USD&tl=The+money",
-            num.query_string(&config.base_url).unwrap()
+            num.compose_url(&config.base_url).unwrap()
         );
     }
 

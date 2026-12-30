@@ -2,6 +2,8 @@ use serde::{de::Error as _, Deserialize as _, Deserializer};
 use serde_derive::Deserialize;
 use ureq::Agent;
 
+// INPUT
+
 pub const COINBASE_BTC_PRICE: &str = "https://api.coinbase.com/v2/prices/BTC-USD/spot";
 
 fn deserialize_int_from_decimal_string<'de, D>(d: D) -> Result<i64, D::Error>
@@ -41,6 +43,11 @@ fn fetch_btc_usd_price() -> Result<CoinbaseData, ureq::Error> {
 
         Ok(response)
     })
+}
+
+// OUTPUT
+pub struct Blockclock {
+    agent: Agent,
 }
 
 #[cfg(test)]

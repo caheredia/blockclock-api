@@ -8,8 +8,7 @@ use blockclock_api::{domain, service};
 /// I need to find a way to regernate the spot price for every call in the loop, so this won't be static like the text and num objects. I was hoping to concat all composed urls but this is a dynamic value.
 ///
 fn main() {
-    let toml_str = domain::read_toml_file();
-    let config: Config = toml::from_str(&toml_str).expect("Invalid config, can't parse to string");
+    let config: Config = service::load_config();
     println!("{:#?} ", config)
 
     // println!("Calling endpoints:\n");

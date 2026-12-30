@@ -216,6 +216,6 @@ mod tests {
             base_url='127.0.0.1'
             ";
 
-        let config: Config = toml::from_str(config_str).unwrap();
+        let _: Config = toml::from_str(config_str).unwrap();
     }
 }

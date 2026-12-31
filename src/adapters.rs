@@ -42,13 +42,20 @@ fn fetch_btc_usd_price_generic(
     Ok(respons_json.data)
 }
 
-fn fetch_btc_usd_price() -> Result<String, ureq::Error> {
+fn fetch_btc_usd_price() -> Result<PriceData, ureq::Error> {
     let agent: Agent = Agent::config_builder().build().into();
     fetch_btc_usd_price_generic(|url| {
         let response = agent.get(url).call()?.body_mut().read_to_string()?;
 
         Ok(response)
     })
+}
+
+pub fn send(url: String) -> Result<(), Box<dyn std::error::Error>> {
+    let agent: Agent = Agent::config_builder().build().into();
+    agent.get(url).call()?;
+
+    Ok(())
 }
 
 #[cfg(test)]

@@ -1,37 +1,30 @@
 use std::thread::sleep;
 use std::time::Duration;
-mod time_utils;
-use time_utils::{formatted_date, get_now};
-mod toml_utils;
-use toml_utils::{read_toml_file, read_urls_from_toml_config};
+// mod time_utils;
+// use time_utils::{formatted_date, get_now};
+use blockclock_api::domain::Config;
+use blockclock_api::{domain, service};
+use ureq::Agent;
 
+// I need to find a way to regernate the spot price for every call in the loop, so this won't be static like the text and num objects. I was hoping to concat all composed urls but this is a dynamic value.
+//
 fn main() {
-    let toml_str = read_toml_file();
-    let urls = read_urls_from_toml_config(toml_str);
-    println!("Calling endpoints:");
+    let config: Config = match service::load_config() {
+        Ok(config) => config,
+        Err(error) => {
+            eprint!("Could not load file: {error}");
+            std::process::exit(1)
+        }
+    };
 
-    for url in &urls {
-        println!("\t {:#?}", url)
-    }
-
-    let timestamp = get_now();
-    formatted_date(timestamp);
-
+    let items = service::make_items(&config);
+    let agent: Agent = Agent::config_builder().build().into();
+    dbg!(&items);
     loop {
-        for url in &urls {
-            println!("URL: {:#?}", url);
-            make_request(url);
-            sleep(Duration::from_secs(5 * 60));
+        for item in &items {
+            service::show(item, &config.base_url, service::send);
+            println!("{}", &config.base_url);
+            sleep(Duration::from_secs(2 * 60));
         }
-    }
-}
-
-fn make_request(url: &str) {
-    match ureq::get(url).call() {
-        Ok(response) => println!("response: {:#?}", response),
-        Err(ureq::Error::Status(code, response)) => {
-            println!("code: {} response: {:#?}", code, response)
-        }
-        Err(_) => println!("Could not process request"),
     }
 }

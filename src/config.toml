@@ -1,20 +1,12 @@
-ip = "192.168.10.196"
+base_url = "http://192.168.33.210"
 
-[[endpoints]]
-path = "show/text/HiBaby"
+[[numbers]]
+number = 1299
+tl = 'The money'
+br = 'Its all fake'
+sym = 'USD'
 
-[[endpoints]]
-path = "show/text/HiYou"
-
-[[endpoints]]
-path = "pick/datetime.local.date"
-
-[[endpoints]]
-path = "show/text/Wow"
-
-[[endpoints]]
-path = "pick/cm.bitnodes.reachable_bitcoin_nodes"
-
-[[endpoints]]
-path = "pick/cm.markets.sats_per_dollar"
-
+[[texts]]
+payload = 'HiLalia'
+tl = 'Bueno Dias!'
+br = 'Look twice before crossing'

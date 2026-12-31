@@ -1,0 +1,72 @@
+use serde::{de::Error as _, Deserialize as _, Deserializer};
+use serde_derive::Deserialize;
+use std::{env, fs, io};
+use ureq::Agent;
+
+/// Converts a toml file to a string
+pub fn read_toml_file() -> io::Result<String> {
+    let file_path = env::current_dir()?.join("src/config.toml");
+
+    fs::read_to_string(file_path)
+}
+
+pub const COINBASE_BTC_PRICE: &str = "https://api.coinbase.com/v2/prices/BTC-USD/spot";
+
+fn deserialize_int_from_decimal_string<'de, D>(d: D) -> Result<i64, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let s = String::deserialize(d)?; // borrowed, no allocation
+    s.parse::<f64>().map(|f| f as i64).map_err(D::Error::custom)
+}
+
+#[derive(Debug, Deserialize)]
+struct PriceData {
+    #[serde(deserialize_with = "deserialize_int_from_decimal_string")]
+    amount: i64,
+    base: String,
+    currency: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CoinbaseData {
+    data: PriceData,
+}
+
+fn fetch_btc_usd_price_generic(
+    fetch: impl Fn(&str) -> Result<String, ureq::Error>,
+) -> Result<CoinbaseData, ureq::Error> {
+    let response = fetch(COINBASE_BTC_PRICE)?;
+    let data: CoinbaseData = serde_json::from_str(&response)?;
+
+    Ok(data)
+}
+
+fn fetch_btc_usd_price() -> Result<CoinbaseData, ureq::Error> {
+    let agent: Agent = Agent::config_builder().build().into();
+    fetch_btc_usd_price_generic(|url| {
+        let response = agent.get(url).call()?.body_mut().read_to_string()?;
+
+        Ok(response)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_fetch_btc_usd_price() {
+        let fake = |url: &str| {
+            assert_eq!(url, "https://api.coinbase.com/v2/prices/BTC-USD/spot");
+
+            Ok(r#"{"data":{"amount":"87250.00","base":"BTC","currency":"US"}}"#.to_string())
+        };
+
+        let result = fetch_btc_usd_price_generic(&fake).unwrap();
+
+        assert_eq!(result.data.base, "BTC");
+        assert_eq!(result.data.currency, "US");
+        assert_eq!(result.data.amount, 87250);
+    }
+}

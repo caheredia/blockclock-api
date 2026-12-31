@@ -1,12 +1,13 @@
 # TODO
-- add spot pricing: curl https://api.coinbase.com/v2/prices/BTC-USD/spot | jq .data.amount
   - How should we call this out in the config? tags: spot-price, time, temperature, etc. 
 - Helpers for flashing light, and turning off lights
 - Read in data from config and find timedelta
-- add scheme to config, make "http" default
-- look into src:Path for loading files
 - https://spotlight.soy/detail?article_id=swpoxdmfd
 - How should the program behave when no endpoints are present? A graceful shutdown or a panic?
+- basic logging
+- run as systemd service
+- refactor Params out of CONFIG request objects
+
 
  1. One countdown: read a name and target date from TOML; calculate
     remaining calendar days.

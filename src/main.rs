@@ -3,8 +3,7 @@ use std::time::Duration;
 // mod time_utils;
 // use time_utils::{formatted_date, get_now};
 use blockclock_api::domain::Config;
-use blockclock_api::{domain, service};
-use ureq::Agent;
+use blockclock_api::{adapters, service};
 
 // I need to find a way to regernate the spot price for every call in the loop, so this won't be static like the text and num objects. I was hoping to concat all composed urls but this is a dynamic value.
 //
@@ -18,12 +17,20 @@ fn main() {
     };
 
     let items = service::make_items(&config);
-    let agent: Agent = Agent::config_builder().build().into();
-    dbg!(&items);
+
     loop {
         for item in &items {
-            service::show(item, &config.base_url, service::send);
-            println!("{}", &config.base_url);
+            let result = service::show(
+                item,
+                &config.base_url,
+                adapters::send,
+                service::fetch_spot_price,
+            );
+            match result {
+                Ok(()) => println!("Display {:#?}", &item),
+                Err(e) => println!("Skipping {:#?} with error: {e}", &item),
+            }
+
             sleep(Duration::from_secs(2 * 60));
         }
     }

@@ -1,6 +1,5 @@
 use crate::adapters;
-use crate::domain::{Config, Item};
-use ureq::Agent;
+use crate::domain::{Config, Item, NumberRequest, ValueRequest};
 use url::Url;
 
 /// Loads Config from file
@@ -25,6 +24,19 @@ pub fn make_items(config: &Config) -> Vec<Item> {
     items
 }
 
+/// Fetches spot price from Coinbase and formats into an Item for displaying on Device
+pub fn fetch_spot_price(value: ValueRequest) -> Result<NumberRequest, Box<dyn std::error::Error>> {
+    let price_data = adapters::fetch_btc_usd_price()?;
+    let num = NumberRequest {
+        number: price_data.amount,
+        pair: Some(format!("{}/{}", price_data.base, price_data.currency)),
+        sym: value.sym,
+        tl: value.tl,
+        br: value.br,
+    };
+    Ok(num)
+}
+
 /// Display item
 /// The caller supplies the real sender:
 ///
@@ -37,21 +49,15 @@ pub fn show(
     item: &Item,
     base_url: &Url,
     push: impl FnOnce(String) -> Result<(), Box<dyn std::error::Error>>,
+    fetch_price: impl FnOnce(ValueRequest) -> Result<NumberRequest, Box<dyn std::error::Error>>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let url = match item {
         Item::Text(t) => t.compose_url(base_url)?,
         Item::Number(n) => n.compose_url(base_url)?,
-        Item::BtcPrice(_) => todo!(),
+        Item::BtcPrice(v) => fetch_price(v.clone())?.compose_url(base_url)?,
     };
 
     push(url)
-}
-
-pub fn send(url: String) -> Result<(), Box<dyn std::error::Error>> {
-    let agent: Agent = Agent::config_builder().build().into();
-    agent.get(url).call()?;
-
-    Ok(())
 }
 
 #[cfg(test)]
@@ -75,10 +81,23 @@ mod tests {
 
         let mut recorded_url = None;
 
-        show(&item, &config.base_url, |compose_url| {
-            recorded_url = Some(compose_url);
-            Ok(())
-        })
+        show(
+            &item,
+            &config.base_url,
+            |compose_url| {
+                recorded_url = Some(compose_url);
+                Ok(())
+            },
+            |_value| {
+                Ok(NumberRequest {
+                    number: 33,
+                    pair: None,
+                    sym: None,
+                    tl: None,
+                    br: None,
+                })
+            },
+        )
         .unwrap();
 
         assert_eq!(

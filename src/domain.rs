@@ -74,11 +74,20 @@ pub struct TextRequest {
 /// rows are from notes/docs and were not re-verified.
 #[derive(Clone, Debug, Deserialize)]
 pub struct NumberRequest {
-    number: u32,
-    pair: Option<String>,
-    sym: Option<String>,
-    tl: Option<String>,
-    br: Option<String>,
+    pub number: u32,
+    pub pair: Option<String>,
+    pub sym: Option<String>,
+    pub tl: Option<String>,
+    pub br: Option<String>,
+}
+// TODO: refactor Params out of CONFIG request objects
+#[derive(Clone, Debug, Deserialize)]
+pub struct ValueRequest {
+    pub source: String,
+    pub pair: Option<String>,
+    pub sym: Option<String>,
+    pub tl: Option<String>,
+    pub br: Option<String>,
 }
 
 /// Main will iterate through these items
@@ -86,7 +95,7 @@ pub struct NumberRequest {
 pub enum Item {
     Text(TextRequest),
     Number(NumberRequest),
-    BtcPrice(NumberRequest),
+    BtcPrice(ValueRequest),
 }
 
 // TODO: add a frequency parameter
@@ -97,6 +106,8 @@ pub struct Config {
     pub texts: Vec<TextRequest>,
     #[serde(default)]
     pub numbers: Vec<NumberRequest>,
+    #[serde(default)]
+    pub values: Vec<ValueRequest>,
 }
 
 /// Builds an array of query parameters

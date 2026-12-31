@@ -29,20 +29,20 @@ struct PriceData {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct CoinbaseData {
-    data: PriceData,
+pub struct ApiResponse<T> {
+    data: T,
 }
 
 fn fetch_btc_usd_price_generic(
     fetch: impl Fn(&str) -> Result<String, ureq::Error>,
-) -> Result<CoinbaseData, ureq::Error> {
+) -> Result<PriceData, ureq::Error> {
     let response = fetch(COINBASE_BTC_PRICE)?;
-    let data: CoinbaseData = serde_json::from_str(&response)?;
+    let respons_json: ApiResponse<PriceData> = serde_json::from_str(&response)?;
 
-    Ok(data)
+    Ok(respons_json.data)
 }
 
-fn fetch_btc_usd_price() -> Result<CoinbaseData, ureq::Error> {
+fn fetch_btc_usd_price() -> Result<String, ureq::Error> {
     let agent: Agent = Agent::config_builder().build().into();
     fetch_btc_usd_price_generic(|url| {
         let response = agent.get(url).call()?.body_mut().read_to_string()?;

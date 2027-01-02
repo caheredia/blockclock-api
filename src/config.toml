@@ -1,12 +1,13 @@
 base_url = "http://192.168.33.210"
 
-[[numbers]]
-number = 1299
-tl = 'The money'
-br = 'Its all fake'
-sym = 'USD'
-
 [[texts]]
 payload = 'HiLalia'
-tl = 'Bueno Dias!'
-br = 'Look twice before crossing'
+tl = 'BUENO DIAS!'
+br = 'LOOK TWICE BEFORE CROSSING'
+
+
+[[values]]
+source = 'coinbase'
+sym = "USD"
+tl = "SPOT FROM COINBASE"
+br = "NOT YOUR KEYS"
